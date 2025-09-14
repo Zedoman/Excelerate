@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Excel Mock Interviewer</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background-color: #f8f9fa; }
+    .container { max-width: 800px; }
+    .chat-box {
+      border: 1px solid #dee2e6;
+      border-radius: 0.5rem;
+      padding: 1.5rem;
+      height: 400px;
+      overflow-y: auto;
+      background-color: #fff;
+      margin-bottom: 1rem;
+    }
+    .chat-message { margin-bottom: 1rem; }
+    .chat-message .q { font-weight: bold; color: #0d6efd; }
+    .chat-message .a { color: #495057; }
+    .chat-message .note { font-size: 0.9rem; color: #6c757d; border-top: 1px solid #eee; padding-top: 5px; margin-top: 5px;}
+    .center-screen {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 80vh;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container mt-5">
+    <!-- Start Screen -->
+    <div id="start-screen" class="text-center">
+      <h1 class="mb-3">Excel Mock Interview</h1>
+      <p class="lead mb-4">Ready to test your Excel skills? Enter your name to begin.</p>
+      <div class="col-md-6 mx-auto">
+        <div class="input-group mb-3">
+          <input type="text" id="name" class="form-control" placeholder="Your Name" value="Candidate">
+          <button id="start-btn" class="btn btn-primary">Start Interview</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interview Screen -->
+    <div id="interview-screen" style="display:none;">
+      <div id="chat-log" class="chat-box"></div>
+      <div class="mb-3">
+        <textarea id="answer-input" class="form-control" rows="4" placeholder="Type your answer here..."></textarea>
+      </div>
+      <div class="text-end">
+        <button id="submit-btn" class="btn btn-success">Submit Answer</button>
+      </div>
+    </div>
+
+    <!-- Results Screen -->
+    <div id="results-screen" class="center-screen" style="display:none;">
+        <h2 class="mb-3">Interview Complete!</h2>
+        <p class="lead mb-4">Thank you for completing the interview. Click the button below to see your results.</p>
+        <button id="show-results-btn" class="btn btn-lg btn-primary">See Your Result</button>
+    </div>
+  </div>
+
+  <!-- Result Modal -->
+  <div class="modal fade" id="resultModal" tabindex="-1" aria-labelledby="resultModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="resultModalLabel">Your Interview Report</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="result-details">
+          <!-- Report content will be injected here -->
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    let interviewId = null;
+    let finalReport = null;
+
+    const startScreen = document.getElementById('start-screen');
+    const interviewScreen = document.getElementById('interview-screen');
+    const resultsScreen = document.getElementById('results-screen');
+    const chatLog = document.getElementById('chat-log');
+    const answerInput = document.getElementById('answer-input');
+    const resultModal = new bootstrap.Modal(document.getElementById('resultModal'));
+    const resultDetails = document.getElementById('result-details');
+
+    // --- Event Listeners ---
+    document.getElementById('start-btn').onclick = startInterview;
+    document.getElementById('submit-btn').onclick = submitAnswer;
+    document.getElementById('show-results-btn').onclick = showResults;
+
+    // --- Functions ---
+    async function startInterview() {
+      const name = document.getElementById('name').value || "Candidate";
+      const response = await fetch('/api/start', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ name })
+      });
+      const data = await response.json();
+      interviewId = data.interview_id;
+
+      startScreen.style.display = 'none';
+      interviewScreen.style.display = 'block';
+
+      addChatMessage("Hello! I'll ask a few questions to assess your Excel skills. Please be clear and concise.", 'q');
+      addChatMessage(data.first_question, 'q');
+    }
+
+    async function submitAnswer() {
+      const answer = answerInput.value;
+      if (!interviewId || !answer) {
+        alert("Please provide an answer.");
+        return;
+      }
+      addChatMessage(answer, 'a');
+      answerInput.disabled = true;
+      document.getElementById('submit-btn').disabled = true;
+
+      const response = await fetch('/api/next', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ interview_id: interviewId, answer: answer })
+      });
+      const data = await response.json();
+      
+      answerInput.value = '';
+      answerInput.disabled = false;
+      document.getElementById('submit-btn').disabled = false;
+
+      if (data.finished) {
+        finalReport = data.report;
+        interviewScreen.style.display = 'none';
+        resultsScreen.style.display = 'flex';
+      } else {
+        const lastEval = data.last_eval;
+        addChatMessage(`Feedback: ${lastEval.note}`, 'note');
+        addChatMessage(data.next_question, 'q');
+      }
+      answerInput.focus();
+    }
+
+    function showResults() {
+        if (!finalReport) return;
+
+        let reportHtml = `
+            <div class="row mb-4">
+                <div class="col-md-4"><strong>Candidate:</strong> ${finalReport.candidate_name}</div>
+                <div class="col-md-8"><strong>Interview ID:</strong> ${finalReport.interview_id}</div>
+            </div>
+            <div class="alert alert-info">
+                <h4>Final Score: ${finalReport.percent}%</h4>
+                <p class="mb-0">You earned ${finalReport.earned_points} out of ${finalReport.total_points} total points.</p>
+            </div>
+            <hr>
+        `;
+
+        finalReport.responses.forEach((r, index) => {
+            const scoreColor = r.score_fraction === 1 ? 'text-success' : (r.score_fraction > 0 ? 'text-warning' : 'text-danger');
+            reportHtml += `
+                <div class="mb-4">
+                    <h5>Question ${index + 1} (${r.points} pts)</h5>
+                    <p class="fw-bold">${r.prompt}</p>
+                    <p><strong>Your Answer:</strong> ${r.answer}</p>
+                    <div class="card">
+                        <div class="card-body">
+                            <p class="card-text"><strong>Evaluation:</strong> ${r.note}</p>
+                            <p class="card-text ${scoreColor}"><strong>Score:</strong> ${r.score_fraction * r.points} / ${r.points}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        resultDetails.innerHTML = reportHtml;
+        resultModal.show();
+    }
+
+    function addChatMessage(text, type) {
+      const messageDiv = document.createElement('div');
+      messageDiv.className = 'chat-message';
+      
+      const contentDiv = document.createElement('div');
+      contentDiv.className = type; // 'q', 'a', or 'note'
+      contentDiv.textContent = text;
+      
+      messageDiv.appendChild(contentDiv);
+      chatLog.appendChild(messageDiv);
+      chatLog.scrollTop = chatLog.scrollHeight; // Auto-scroll
+    }
+
+    // Allow submitting with Enter key
+    answerInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            submitAnswer();
+        }
+    });
+
+  </script>
+</body>
+</html>
