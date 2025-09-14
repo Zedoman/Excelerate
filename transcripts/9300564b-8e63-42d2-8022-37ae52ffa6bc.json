@@ -1,0 +1,44 @@
+{
+  "interview_id": "9300564b-8e63-42d2-8022-37ae52ffa6bc",
+  "candidate_name": "Avradeep",
+  "started_at": "2025-09-14T10:14:43.217627Z",
+  "finished_at": "2025-09-14T10:16:54.607602Z",
+  "total_points": 50,
+  "earned_points": 37.5,
+  "percent": 75.0,
+  "responses": [
+    {
+      "question_id": "q1",
+      "prompt": "What is the difference between relative and absolute cell references? Provide an example of each.",
+      "answer": "Relative references adjust when copied (e.g., A1).",
+      "score_fraction": 0.5,
+      "note": "The answer correctly defines a relative reference but is incomplete. It omits the definition and example of an absolute reference, which is the other key concept in the sample answer.",
+      "points": 10
+    },
+    {
+      "question_id": "q2",
+      "prompt": "Write a formula to compute the 3rd largest value in range B2:B20.",
+      "answer": "=LARGE(B2:B20,3)",
+      "score_fraction": 1,
+      "note": "Correct",
+      "points": 10
+    },
+    {
+      "question_id": "q3",
+      "prompt": "How would you find the value in column C where column A equals 'Widget' and column B equals the max date? Describe steps or formula.",
+      "answer": "Use FILTER with MAX. Example with FILTER: =INDEX(FILTER(C:C, (A:A=\\\"Widget\\\")*(B:B=MAXIFS(B:B, A:A, \\\"Widget\\\"))),1)",
+      "score_fraction": 1.0,
+      "note": "The answer correctly identifies a key method (FILTER) and provides a correct formula. The formula is functionally identical to the sample answer's primary example.",
+      "points": 15
+    },
+    {
+      "question_id": "q4",
+      "prompt": "Given sales data with columns Date, Region, Product, Sales \u2014 describe how to get monthly sales per region using a Pivot Table.",
+      "answer": "Insert PivotTable -> Rows: Region, Columns: Month (group Date by Month.",
+      "score_fraction": 0.5,
+      "note": "The answer correctly identifies the PivotTable structure for Rows and Columns but is incomplete because it omits the crucial 'Values' field (e.g., Sum of Sales).",
+      "points": 15
+    }
+  ],
+  "_saved_at": "2025-09-14T10:16:54.608020Z"
+}
